@@ -1,6 +1,6 @@
 # Dockerfile SIMPLE - NLP Ticket Classifier
 
-FROM python:3.9-slim
+FROM python:3.11-slim
 
 # Répertoire de travail
 WORKDIR /app
