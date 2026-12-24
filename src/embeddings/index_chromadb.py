@@ -65,8 +65,8 @@ def main():
         # Supprimer la collection si elle existe
         try:
             client.delete_collection(name=settings.CHROMA_COLLECTION_NAME)
-            print(f"   Collection existante supprimee")
-        except:
+            print("   Collection existante supprimee")
+        except Exception:
             pass
         
         # Créer la collection
@@ -148,7 +148,7 @@ def main():
                 documents=documents[start_idx:end_idx]
             )
         
-        print(f"\n   ✓ Indexation terminee")
+        print("\n   ✓ Indexation terminee")
         
     except Exception as e:
         print(f"\n❌ Erreur indexation : {e}")
@@ -172,7 +172,7 @@ def main():
     test_embedding = embeddings[test_idx].tolist()
     test_text = documents[test_idx]
     
-    print(f"\n   Requete:")
+    print("\n   Requete:")
     print(f"   Texte: {test_text[:100]}...")
     
     # Rechercher
@@ -182,7 +182,7 @@ def main():
         include=['metadatas', 'documents', 'distances']
     )
     
-    print(f"\n   Top 5 tickets similaires:")
+    print("\n   Top 5 tickets similaires:")
     # Ignorer le premier (lui-même)
     for i in range(1, 6):
         result_id = results['ids'][0][i]
@@ -211,11 +211,11 @@ def main():
     print(f"✓ Dimension: {len(embeddings_list[0])}")
     print(f"✓ Chemin: {chroma_dir}")
     
-    print(f"\nProchaines etapes:")
-    print(f"   1. ✓ Preprocessing termine")
-    print(f"   2. ✓ Embeddings generes")
-    print(f"   3. ✓ ChromaDB indexe")
-    print(f"   4. → Entrainement du modele (Phase 3)")
+    print("\nProchaines etapes:")
+    print("   1. ✓ Preprocessing termine")
+    print("   2. ✓ Embeddings generes")
+    print("   3. ✓ ChromaDB indexe")
+    print("   4. → Entrainement du modele (Phase 3)")
     
     print("\nTermine!")
 

@@ -130,7 +130,7 @@ print("\n6. Évaluation détaillée...")
 # Rapport de classification
 print("\n" + "="*60)
 report = classification_report(
-    y_test, 
+    y_test,
     best_predictions,
     target_names=label_encoder.classes_
 )
@@ -153,7 +153,7 @@ models_dir.mkdir(parents=True, exist_ok=True)
 # Matrice de confusion en image
 plt.figure(figsize=(8, 6))
 sns.heatmap(
-    cm, 
+    cm,
     annot=True,           # Afficher les nombres
     fmt='d',              # Format entier
     cmap='Blues',         # Couleur bleue
@@ -165,7 +165,7 @@ plt.ylabel('Vraie Classe')
 plt.xlabel('Classe Prédite')
 plt.tight_layout()
 plt.savefig(models_dir / 'confusion_matrix.png', dpi=300)
-print(f"   ✓ Image sauvegardée")
+print("   ✓ Image sauvegardée")
 plt.close()
 
 # ==========================================
