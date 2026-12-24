@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+  pull_request:
 
 jobs:
 
@@ -37,31 +38,11 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v3
 
+      - name: Libérer de la place pour PyTorch
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+
       - name: Construire l'image Docker
         run: docker build -t nlp-classifier:latest .
 
       - name: Vérifier que l'image existe
-        run: docker images | grep nlp-classifierapiVersion: batch/v1
-kind: Job
-metadata:
-  name: nlp-pipeline-job
-  labels:
-    app: nlp-classifier
-spec:
-  template:
-    spec:
-      restartPolicy: Never
-      containers:
-        - name: nlp-pipeline
-          image: nlp-classifier:latest
-          imagePullPolicy: Never
-          command: ["python", "-m", "src.main"]
-          resources:
-            requests:
-              memory: "1Gi"
-              cpu: "500m"
-            limits:
-              memory: "4Gi"
-              cpu: "2000m"
-          # Pas de volumeMounts — les données sont dans l'image
-  backoffLimit: 0
+        run: docker images | grep nlp-classifier
