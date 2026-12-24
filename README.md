@@ -1,133 +1,71 @@
-# NLP Support Ticket Classification
+# NLP Support Ticket Classifier
 
-Pipeline NLP automatise pour classifier les tickets de support IT.
+Classer automatiquement un ticket de support informatique dans l'une des quatre catégories : incident, demande, problème ou changement.
 
-## Structure du projet
+## Vue d'ensemble
 
-```
-NLP-SUPPORT-TICKET-CLASSIF/
-├── .github/workflows/     # CI/CD GitHub Actions
-├── config/                # Configuration Prometheus
-├── data/
-│   ├── raw/              # Dataset brut
-│   ├── processed/        # Donnees nettoyees
-│   └── embeddings/       # Embeddings et ChromaDB
-├── models/               # Modeles entraines
-├── notebooks/            # Notebooks Jupyter (optionnel)
-├── src/
-│   ├── preprocessing/    # Scripts de nettoyage
-│   ├── embeddings/       # Generation embeddings
-│   ├── models/           # Entrainement modeles
-│   ├── monitoring/       # Evidently AI
-│   └── pipeline/         # Pipeline scripts
-├── requirements.txt      # Dependances Python
-├── run_pipeline.py       # Script principal
-├── Dockerfile           # Docker
-└── docker-compose.yml   # Monitoring infrastructure
+```mermaid
+flowchart LR
+  A[Tickets CSV] --> B[Nettoyage]
+  B --> C[Embeddings<br/>MiniLM multilingue]
+  C --> D[(ChromaDB)]
+  C --> E[Random Forest]
+  E --> F[Rapport Evidently]
 ```
 
-## Installation
+| Étape | Fichier |
+|---|---|
+| Nettoyage du texte | `src/preprocessing/preprocess.py` |
+| Embeddings `paraphrase-multilingual-MiniLM-L12-v2` | `src/embeddings/generate_embeddings.py` |
+| Index vectoriel | `src/embeddings/index_chromadb.py` |
+| Entraînement et choix du modèle | `src/models/train_classifier.py` |
+| Rapport de suivi | `src/monitoring/evidently_monitoring.py` |
 
-### 1. Configurer les variables d'environnement
+## Résultats
+
+Mesures sur 4 000 tickets de test (20 % des 20 000 tickets), enregistrées dans [metrics.json](models/classifier/metrics.json) :
+
+| Modèle | Exactitude |
+|---|---|
+| **Random Forest (retenu)** | **77,3 %** |
+| Régression logistique | 74,8 % |
+
+La classe la plus fréquente (incident) représente 39,9 % des tickets : c'est le score d'un modèle qui répondrait toujours « incident ».
+
+![Matrice de confusion du Random Forest](models/classifier/confusion_matrix.png)
+
+Le rapport de suivi affiche environ 95 % : il est calculé sur l'ensemble des tickets, dont ceux de l'entraînement. Il sert à montrer le fonctionnement d'Evidently, pas à mesurer la qualité du modèle.
+
+## Démarrage
+
+Prérequis : Python 3.10.
 
 ```bash
-# Copier le fichier template
-cp .env.example .env
-
-# Modifier les valeurs selon tes besoins (optionnel)
-# Les valeurs par defaut fonctionnent bien
-```
-
-Pour plus de details, consulte [ENV_GUIDE.md](ENV_GUIDE.md)
-
-### 2. Creer un environnement virtuel
-
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# ou
-venv\Scripts\activate  # Windows
-```
-
-### 3. Installer les dependances
-
-```bash
+git clone https://github.com/manalfarouq/NLP-Support-Ticket-Classifier.git
+cd NLP-Support-Ticket-Classifier
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env        # peut rester vide : tout a une valeur par défaut
 ```
 
-## Execution du pipeline
-
-### Option 1: Executer tout le pipeline
+Placer le jeu de données, qui n'est pas versionné, dans `data/raw/dataset.csv`, puis lancer les cinq étapes :
 
 ```bash
-python run_pipeline.py
+python -m src.main
 ```
 
-### Option 2: Executer etape par etape
+Chaque étape se lance aussi seule, par exemple `python -m src.models.train_classifier`.
 
-```bash
-# Etape 1: Preprocessing
-python src/preprocessing/preprocess.py
+## Docker et supervision
 
-# Etape 2: Generation des embeddings
-python src/embeddings/generate_embeddings.py
+`docker compose up -d` construit le pipeline et démarre Prometheus (port 9090), Grafana (3001), cAdvisor (8080) et Node Exporter (9100). Ces outils suivent les machines et les conteneurs, pas la qualité des prédictions. Un job Kubernetes est décrit dans [kubernetes/job.yaml](kubernetes/job.yaml).
 
-# Etape 3: Stockage dans ChromaDB
-python src/embeddings/store_chromadb.py
+## Qualité
 
-# Etape 4: Entrainement du modele
-python src/models/train_classifier.py
+GitHub Actions vérifie le style (flake8) et la construction de l'image. Il n'y a pas encore de tests unitaires.
 
-# Etape 5: Monitoring avec Evidently
-python src/monitoring/evidently_monitoring.py
-```
+## Limites
 
-## Resultats
-
-Apres execution, les fichiers suivants seront generes:
-
-- `data/processed/preprocessed_data.csv` - Donnees nettoyees
-- `data/embeddings/embeddings.npy` - Vecteurs embeddings
-- `data/embeddings/chroma_db/` - Base vectorielle ChromaDB
-- `models/classifier.pkl` - Modele de classification entraine
-- `src/monitoring/reports/*.html` - Rapports Evidently AI
-
-## Docker
-
-### Build l'image
-
-```bash
-docker build -t nlp-ticket-classifier .
-```
-
-### Executer le container
-
-```bash
-docker run nlp-ticket-classifier
-```
-
-## Monitoring Infrastructure
-
-### Lancer Prometheus + Grafana
-
-```bash
-docker-compose up -d
-```
-
-### Acces aux interfaces
-
-- Prometheus: http://localhost:9090
-- Grafana: http://localhost:3000 (admin/admin)
-- cAdvisor: http://localhost:8080
-- Node Exporter: http://localhost:9100
-
-## Performances attendues
-
-- Preprocessing: 2 minutes pour 20K tickets
-- Embeddings: 10 minutes pour 5K tickets
-- Classification: 3 minutes entrainement
-- Accuracy: ~86%
-
-## Support
-
-Pour toute question, consulte la documentation ou contacte le support.
+- Pas d'API : le projet est un traitement par lots.
+- Les scores viennent d'un seul découpage, sans validation croisée ni score par classe enregistré.
+- Le jeu de données doit être fourni par la personne qui relance le projet.
