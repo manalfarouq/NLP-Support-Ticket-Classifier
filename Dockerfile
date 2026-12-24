@@ -15,7 +15,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copier le code
 COPY config/ ./config/
 COPY src/ ./src/
-COPY .env .env
 
 # Créer les dossiers
 RUN mkdir -p data/raw data/processed data/embeddings \
